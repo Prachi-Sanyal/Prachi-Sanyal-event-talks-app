@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background elements for visual richness -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Main Header -->
+        <header class="main-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-status">
+                <div class="status-meta">
+                    <span id="sync-time"><i class="fa-regular fa-clock"></i> Checking status...</span>
+                    <span id="update-count" class="badge-total">0 updates</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-secondary" title="Fetch latest release notes">
+                    <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search and Filters Section -->
+        <section class="controls-card">
+            <div class="search-bar-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keywords, features, or dates..." autocomplete="off">
+                <button id="clear-search" class="clear-search-btn" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filters-wrapper">
+                <div class="category-filters-container">
+                    <span class="filter-label">Filter:</span>
+                    <div id="category-pills" class="category-pills">
+                        <button class="pill active" data-category="all">All</button>
+                        <button class="pill" data-category="feature">Feature</button>
+                        <button class="pill" data-category="announcement">Announcement</button>
+                        <button class="pill" data-category="changed">Changed</button>
+                        <button class="pill" data-category="issue">Issue</button>
+                        <button class="pill" data-category="deprecated">Deprecated</button>
+                        <button class="pill" data-category="general">General</button>
+                    </div>
+                </div>
+                
+                <div class="sort-container">
+                    <span class="filter-label">Sort:</span>
+                    <button id="sort-order-btn" class="btn-icon" title="Toggle date sort order">
+                        <i class="fa-solid fa-arrow-down-short-wide"></i>
+                        <span>Newest First</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Loading Skeleton Grid -->
+            <div id="loading-skeletons" class="updates-grid">
+                <!-- Skeleton Card 1 -->
+                <div class="update-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-line short"></div>
+                        <div class="skeleton-line badge"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line-half"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <!-- Skeleton Card 2 -->
+                <div class="update-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-line short"></div>
+                        <div class="skeleton-line badge"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line-half"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <!-- Skeleton Card 3 -->
+                <div class="update-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-line short"></div>
+                        <div class="skeleton-line badge"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line-half"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-icon">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3>No updates match your search</h3>
+                <p>Try clearing your search terms or selecting a different category filter.</p>
+                <button id="reset-filters-btn" class="btn btn-primary">Reset Filters</button>
+            </div>
+
+            <!-- Notes List Grid -->
+            <div id="updates-list" class="updates-grid" style="display: none;">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Floating Action Bar for Selected Items -->
+    <div id="floating-action-bar" class="floating-action-bar">
+        <div class="floating-bar-content">
+            <div class="selection-status">
+                <span class="selection-count"><i class="fa-solid fa-circle-check"></i> <span id="selected-count-num">0</span> update selected</span>
+            </div>
+            <div class="floating-actions">
+                <button id="floating-tweet-btn" class="btn btn-primary shadow-glow">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <span>Tweet Selected</span>
+                </button>
+                <button id="floating-copy-btn" class="btn btn-secondary">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copy Text</span>
+                </button>
+                <button id="floating-clear-btn" class="btn btn-text">
+                    <span>Cancel</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal-card glass-modal">
+            <div class="modal-header">
+                <h3><i class="fa-brands fa-x-twitter"></i> Compose Tweet</h3>
+                <button id="close-modal-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="source-preview-card">
+                    <div class="preview-meta">
+                        <span id="preview-date" class="preview-date">June 15, 2026</span>
+                        <span id="preview-category" class="pill-badge pill-feature">Feature</span>
+                    </div>
+                    <div id="preview-text-content" class="preview-text-content">
+                        Loading content preview...
+                    </div>
+                </div>
+
+                <div class="composer-container">
+                    <label for="tweet-textarea">Edit your tweet:</label>
+                    <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                    
+                    <div class="composer-footer">
+                        <div class="hashtags-container">
+                            <span class="hashtag-label">Add Tags:</span>
+                            <div class="hashtag-tags">
+                                <button class="tag-pill active" data-tag="#BigQuery">#BigQuery</button>
+                                <button class="tag-pill active" data-tag="#GoogleCloud">#GCP</button>
+                                <button class="tag-pill" data-tag="#DataEngineering">#DataEng</button>
+                                <button class="tag-pill" data-tag="#CloudComputing">#Cloud</button>
+                            </div>
+                        </div>
+                        <div class="char-counter-wrapper">
+                            <svg class="progress-ring" width="36" height="36">
+                                <circle class="progress-ring__circle-bg" stroke="#1e293b" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                <circle id="progress-ring-circle" class="progress-ring__circle" stroke="#8b5cf6" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                            </svg>
+                            <span id="char-count">280</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="copy-tweet-text-btn" class="btn btn-secondary">
+                    <i class="fa-regular fa-copy"></i> Copy Text
+                </button>
+                <button id="submit-tweet-btn" class="btn btn-primary shadow-glow">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X / Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+        <i id="toast-icon" class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">Success! Copied to clipboard.</span>
+    </div>
+
+    <!-- Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
